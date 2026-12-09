@@ -11,3 +11,5 @@ priv_subnet1_cidr = "10.0.100.0/24"
 priv_subnet2_cidr = "10.0.200.0/24"
 
 default_route_cidr = "0.0.0.0/0"
+
+instance_type = "t3.micro"

@@ -33,3 +33,7 @@ variable "priv_subnet1_cidr" {
 variable "priv_subnet2_cidr" {
   type = string
 }
+
+variable "instance_type" {
+  type = string
+}

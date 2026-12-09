@@ -258,3 +258,104 @@ resource "aws_iam_instance_profile" "lt_profile" {
   name = "LT_Profile"
   role = aws_iam_role.ec2_ssm.name
 }
+
+####################### TASK 5 ######################
+# Create High Availability using an Application Load Balancer
+resource "aws_lb_target_group" "webtg" {
+  name     = "WebTG"
+  port     = 80
+  protocol = "HTTP"
+  vpc_id   = aws_vpc.custom_vpc.id
+
+  health_check {
+    path     = "/"
+    protocol = "HTTP"
+    matcher  = "200"
+  }
+
+  deregistration_delay = 30
+}
+
+resource "aws_lb" "webalb" {
+  name               = "WebALB"
+  internal           = false
+  load_balancer_type = "application"
+  security_groups    = [aws_security_group.albsg.id]
+  subnets            = [aws_subnet.public_subnet1.id, aws_subnet.public_subnet2.id]
+}
+
+resource "aws_lb_listener" "http" {
+  load_balancer_arn = aws_lb.webalb.arn
+  port              = 80
+  protocol          = "HTTP"
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.webtg.arn
+  }
+}
+
+####################### TASK 6 ######################
+
+data "aws_ami" "al2023" {
+  most_recent = true
+  owners      = ["amazon"]
+
+  filter {
+    name   = "name"
+    values = ["al2023-ami-2023.*-x86_64"]
+  }
+}
+
+resource "aws_launch_template" "web_lt" {
+  name_prefix   = "WebLT-"
+  image_id      = data.aws_ami.al2023.id
+  instance_type = var.instance_type
+
+  vpc_security_group_ids = [aws_security_group.websg.id]
+
+  iam_instance_profile {
+    name = aws_iam_instance_profile.lt_profile.name
+  }
+
+  user_data = base64encode(file("${path.module}/userdata.sh"))
+
+  tag_specifications {
+    resource_type = "instance"
+    tags          = { Name = "Web_Server" } # this gives instances names in the console
+  }
+}
+
+resource "aws_autoscaling_group" "asg" {
+  name                = "ASG"
+  max_size            = 4
+  min_size            = 1
+  desired_capacity    = 2
+  vpc_zone_identifier = [aws_subnet.private_subnet1.id, aws_subnet.private_subnet2.id]
+
+  target_group_arns = [aws_lb_target_group.webtg.arn]
+
+  health_check_type         = "ELB"
+  health_check_grace_period = 300
+
+  launch_template {
+    id      = aws_launch_template.web_lt.id
+    version = "$Latest"
+  }
+
+  depends_on = [
+    aws_route_table_association.private_rt_assoc1,
+    aws_route_table_association.private_rt_assoc2,
+  ]
+}
+
+########################### TASK 7 ######################
+
+data "aws_instances" "web" {
+  instance_tags = {
+    "aws:autoscaling:groupName" = aws_autoscaling_group.asg.name
+  }
+  instance_state_names = ["running"]
+  depends_on           = [aws_autoscaling_group.asg]
+}
+
