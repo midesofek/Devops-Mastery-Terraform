@@ -1,0 +1,23 @@
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  [33m~[0m update in-place[0m
+
+Terraform will perform the following actions:
+
+[1m  # aws_vpc.my_vpc[0m will be updated in-place
+[0m  [33m~[0m[0m resource "aws_vpc" "my_vpc" {
+        id                                   = "vpc-0013b42805c79b965"
+      [33m~[0m[0m tags                                 = {
+          [32m+[0m[0m "Environment" = "lab"
+          [33m~[0m[0m "Name"        = "MyVPC" [33m->[0m[0m "MyVPC-reading-plans"
+        }
+      [33m~[0m[0m tags_all                             = {
+          [32m+[0m[0m "Environment" = "lab"
+          [33m~[0m[0m "Name"        = "MyVPC" [33m->[0m[0m "MyVPC-reading-plans"
+        }
+        [90m# (20 unchanged attributes hidden)[0m[0m
+    }
+
+[1mPlan:[0m 0 to add, 1 to change, 0 to destroy.
+[0m
